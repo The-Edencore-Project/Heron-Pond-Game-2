@@ -22,13 +22,17 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
-      - name: Install dependencies & Build APK
+      - name: Build APK
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap add android
+          
+          # ✅ Remove the problematic cordova plugins folder BEFORE building
+          rm -rf android/capacitor-cordova-android-plugins
+          
           npx cap sync android
           cd android && ./gradlew assembleDebug
           cd ..
