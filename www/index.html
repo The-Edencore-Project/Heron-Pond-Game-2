@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Heron & Pond</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="startScreen">
+        <h1>🐟 Heron & Pond</h1>
+        <p>Tap or tilt to swim — stay deep, stay safe</p>
+        <button id="startBtn">START</button>
+    </div>
+
+    <div id="gameUI">
+        <div class="score">Lilies: <span id="score">0</span></div>
+        <div class="highscore">Best: <span id="highscore">0</span></div>
+    </div>
+
+    <div id="gameOver">
+        <h2>Gotcha!</h2>
+        <p>Lilies Collected: <span id="finalScore">0</span></p>
+        <button id="restartBtn">TRY AGAIN</button>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
