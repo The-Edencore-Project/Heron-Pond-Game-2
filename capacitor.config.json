@@ -1,0 +1,8 @@
+{
+  "appId": "com.heronandpond.pond",
+  "appName": "HeronAndPond",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
