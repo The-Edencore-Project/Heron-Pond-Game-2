@@ -12,9 +12,10 @@ window.addEventListener('resize', resizeCanvas);
 
 let gameRunning = false;
 let score = 0;
-let highScore = localStorage.getItem('heronHighScore') || 0;
+let highScore = parseInt(localStorage.getItem('heronHighScore') || '0', 10);
 let time = 0;
 let tiltX = 0, tiltY = 0;
+let lastTouchTime = 0;
 
 const fish = {
     x: 0, y: 0, w: 36, h: 24,
@@ -35,9 +36,12 @@ let ripples = [];
 let reeds = [];
 let bubbles = [];
 
+// Tilt input — only used if the user hasn't touched the screen recently
 if (window.DeviceOrientationEvent) {
     window.addEventListener('deviceorientation', e => {
         if (!gameRunning) return;
+        // If user is actively touching, ignore tilt
+        if (performance.now() - lastTouchTime < 1500) return;
         tiltX = e.gamma / 45;
         tiltY = e.beta / 45;
         tiltX = Math.max(-1, Math.min(1, tiltX));
@@ -45,15 +49,30 @@ if (window.DeviceOrientationEvent) {
     });
 }
 
+canvas.addEventListener('touchstart', e => {
+    if (!gameRunning) return;
+    e.preventDefault();
+    lastTouchTime = performance.now();
+    tiltX = 0;
+    tiltY = 0;
+    fish.targetX = e.touches[0].clientX;
+    fish.targetY = e.touches[0].clientY;
+}, { passive: false });
+
 canvas.addEventListener('touchmove', e => {
     if (!gameRunning) return;
     e.preventDefault();
+    lastTouchTime = performance.now();
+    tiltX = 0;
+    tiltY = 0;
     fish.targetX = e.touches[0].clientX;
     fish.targetY = e.touches[0].clientY;
-});
+}, { passive: false });
 
 canvas.addEventListener('mousemove', e => {
     if (!gameRunning) return;
+    tiltX = 0;
+    tiltY = 0;
     fish.targetX = e.clientX;
     fish.targetY = e.clientY;
 });
@@ -63,13 +82,19 @@ function initGame() {
     fish.y = canvas.height * 0.7;
     fish.targetX = fish.x;
     fish.targetY = fish.y;
+    fish.angle = 0;
     heron.active = false;
     heron.diving = false;
+    heron.diveSpeed = 0;
     heron.cooldown = 2000;
     lilies = [];
     ripples = [];
+    bubbles = [];
+    reeds = [];
     score = 0;
     time = 0;
+    tiltX = 0;
+    tiltY = 0;
     initBubbles();
     initReeds();
     updateScoreUI();
@@ -126,17 +151,18 @@ function updateHeron(deltaTime) {
         heron.x += (fish.x - heron.x) * 0.02;
         heron.y = -40 + Math.sin(time / 500) * 10;
 
-        if (fish.y < canvas.height * 0.4 && Math.random() < 0.008) {
+        // Dive chance scaled by deltaTime so it's frame-rate independent
+        if (fish.y < canvas.height * 0.4 && Math.random() < (0.008 * deltaTime) / 16) {
             heron.diving = true;
             heron.diveSpeed = 1.5;
         }
     }
 
     if (heron.diving) {
-        heron.diveSpeed += 0.008;
+        heron.diveSpeed += 0.008 * (deltaTime / 16);
         const angle = Math.atan2(fish.y - heron.y, fish.x - heron.x);
-        heron.x += Math.cos(angle) * heron.diveSpeed;
-        heron.y += Math.sin(angle) * heron.diveSpeed;
+        heron.x += Math.cos(angle) * heron.diveSpeed * (deltaTime / 16);
+        heron.y += Math.sin(angle) * heron.diveSpeed * (deltaTime / 16);
 
         const dist = Math.hypot(fish.x - heron.x, fish.y - heron.y);
         if (dist < 35) {
@@ -160,7 +186,7 @@ function update(deltaTime) {
     if (!gameRunning) return;
     time += deltaTime;
 
-    if (tiltX !== 0) {
+    if (tiltX !== 0 || tiltY !== 0) {
         fish.targetX = canvas.width / 2 + tiltX * canvas.width * 0.35;
         fish.targetY = canvas.height * 0.55 + tiltY * canvas.height * 0.25;
     }
@@ -271,6 +297,7 @@ function draw() {
         ctx.stroke();
     });
 
+    // Fish
     ctx.save();
     ctx.translate(fish.x, fish.y);
     ctx.rotate(fish.angle);
@@ -297,6 +324,7 @@ function draw() {
     ctx.fill();
     ctx.restore();
 
+    // Heron
     if (heron.active) {
         ctx.save();
         ctx.translate(heron.x, heron.y);
@@ -369,4 +397,17 @@ function gameOver() {
     gameRunning = false;
     if (score > highScore) {
         highScore = score;
-        localStorage.setItem('
+        localStorage.setItem('heronHighScore', highScore.toString());
+    }
+    document.getElementById('finalScore').textContent = score;
+    updateScoreUI();
+    document.getElementById('gameOver').style.display = 'flex';
+}
+
+// Wire up buttons
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('restartBtn').addEventListener('click', startGame);
+
+// Kick off the render loop
+initGame();
+requestAnimationFrame(gameLoop);
