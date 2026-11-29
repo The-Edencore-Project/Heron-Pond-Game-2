@@ -36,11 +36,9 @@ let ripples = [];
 let reeds = [];
 let bubbles = [];
 
-// Tilt input — only used if the user hasn't touched the screen recently
 if (window.DeviceOrientationEvent) {
     window.addEventListener('deviceorientation', e => {
         if (!gameRunning) return;
-        // If user is actively touching, ignore tilt
         if (performance.now() - lastTouchTime < 1500) return;
         tiltX = e.gamma / 45;
         tiltY = e.beta / 45;
@@ -151,7 +149,6 @@ function updateHeron(deltaTime) {
         heron.x += (fish.x - heron.x) * 0.02;
         heron.y = -40 + Math.sin(time / 500) * 10;
 
-        // Dive chance scaled by deltaTime so it's frame-rate independent
         if (fish.y < canvas.height * 0.4 && Math.random() < (0.008 * deltaTime) / 16) {
             heron.diving = true;
             heron.diveSpeed = 1.5;
@@ -297,7 +294,6 @@ function draw() {
         ctx.stroke();
     });
 
-    // Fish
     ctx.save();
     ctx.translate(fish.x, fish.y);
     ctx.rotate(fish.angle);
@@ -324,7 +320,6 @@ function draw() {
     ctx.fill();
     ctx.restore();
 
-    // Heron
     if (heron.active) {
         ctx.save();
         ctx.translate(heron.x, heron.y);
@@ -404,10 +399,8 @@ function gameOver() {
     document.getElementById('gameOver').style.display = 'flex';
 }
 
-// Wire up buttons
 document.getElementById('startBtn').addEventListener('click', startGame);
 document.getElementById('restartBtn').addEventListener('click', startGame);
 
-// Kick off the render loop
 initGame();
 requestAnimationFrame(gameLoop);
